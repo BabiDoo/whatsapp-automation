@@ -1,36 +1,40 @@
+@baseUrl = http://localhost:3000/api
+@lb = {{
+@rb = }}
+
 ### Health Check
-GET http://localhost:3000/api/health
+GET {{baseUrl}}/health
 
 ###
 
 ### CONTACTS ENDPOINTS
 
 # List all contacts
-GET http://localhost:3000/api/contacts
+GET {{baseUrl}}/contacts
 
 ###
 
 # Create a single contact
-POST http://localhost:3000/api/contacts
+POST {{baseUrl}}/contacts
 Content-Type: application/json
 
 {
-    "name": "Barbara Dorneles Martins",
-    "phone": "5561978670666",
-    "notes": "Desenvolvedora do projeto"
+  "name": "Barbara Dorneles Martins",
+  "phone": "5561978670666",
+  "notes": "Desenvolvedora do projeto"
 }
 
 ###
 
 # Get a single contact by ID
 # Substitute the ID below with one returned from the list or create command
-GET http://localhost:3000/api/contacts/4e56a925-32d3-4262-ab63-3fe52eefb72d
+GET {{baseUrl}}/contacts/4e56a925-32d3-4262-ab63-3fe52eefb72d
 
 ###
 
 # Import contacts via CSV (Creates a new list or use existing listId/listName)
 # Use listName=Lista Importada or listId=UUID
-POST http://localhost:3000/api/contacts/import-csv?listName=Importacao via CSV
+POST {{baseUrl}}/contacts/import-csv?listName=Importacao via CSV
 Content-Type: multipart/form-data; boundary=----WebKitFormBoundary7MA4YWxkTrZu0gW
 
 ------WebKitFormBoundary7MA4YWxkTrZu0gW
@@ -45,42 +49,71 @@ Content-Type: text/csv
 ### LISTS ENDPOINTS
 
 # List all contact lists
-GET http://localhost:3000/api/lists
+GET {{baseUrl}}/lists
 
 ###
 
 # Create a new contact list
-POST http://localhost:3000/api/lists
+POST {{baseUrl}}/lists
 Content-Type: application/json
 
 {
-    "name": "Clientes VIP",
-    "description": "Lista de clientes recorrentes"
+  "name": "Clientes VIP",
+  "description": "Lista de clientes recorrentes"
 }
 
 ###
 
 # Get details of a single list by ID
 # Substitute the ID below with an existing list ID
-GET http://localhost:3000/api/lists/a8dae396-92a1-4b58-80c0-440acec685e6
+GET {{baseUrl}}/lists/a8dae396-92a1-4b58-80c0-440acec685e6
 
 ###
 
 # Add existing contacts to a list
 # Substitute the IDs with existing ones
-POST http://localhost:3000/api/lists/a8dae396-92a1-4b58-80c0-440acec685e6/contacts
+POST {{baseUrl}}/lists/a8dae396-92a1-4b58-80c0-440acec685e6/contacts
 Content-Type: application/json
 
 {
-    "contactIds": ["4e56a925-32d3-4262-ab63-3fe52eefb72d"]
+  "contactIds": ["4e56a925-32d3-4262-ab63-3fe52eefb72d"]
 }
 
 ###
 
 # Get all contacts from a specific list
-GET http://localhost:3000/api/lists/a8dae396-92a1-4b58-80c0-440acec685e6/contacts
+GET {{baseUrl}}/lists/a8dae396-92a1-4b58-80c0-440acec685e6/contacts
 
 ###
 
 # Get filtered contacts from a list (Pass one or more IDs separated by comma)
-GET http://localhost:3000/api/lists/a8dae396-92a1-4b58-80c0-440acec685e6/contacts?contactIds=4e56a925-32d3-4262-ab63-3fe52eefb72d
+GET {{baseUrl}}/lists/a8dae396-92a1-4b58-80c0-440acec685e6/contacts?contactIds=4e56a925-32d3-4262-ab63-3fe52eefb72d
+
+###
+
+### CAMPAIGNS (SPRINT 2)
+
+# Create a campaign (uses an existing listId)
+# ✅ Testa os 2 placeholders: {{name}} e {{nome}}
+POST {{baseUrl}}/campaigns
+Content-Type: application/json
+
+{
+  "name": "Campanha Sprint 2",
+  "description": "Disparo mock usando send_queue",
+  "message": "Olá {{lb}}name{{rb}} / {{lb}}nome{{rb}}! Essa é uma mensagem mock da Sprint 2.",
+  "delayMinSeconds": 3,
+  "delayMaxSeconds": 8,
+  "listId": "a8dae396-92a1-4b58-80c0-440acec685e6",
+  "provider": "MOCK"
+}
+
+###
+
+# Start a campaign (enqueue items into send_queue)
+POST {{baseUrl}}/campaigns/efa94a40-2012-4d71-9ddd-f0332d012652/start
+Content-Type: application/json
+
+{}
+
+###
