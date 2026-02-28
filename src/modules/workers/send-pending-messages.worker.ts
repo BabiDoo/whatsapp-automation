@@ -1,6 +1,6 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
-import { QueueItemStatus, ProviderType } from '@prisma/client';
 import { QueueService } from '../queue/queue.service';
+import { DispatchService } from '../dispatch/dispatch.service';
 
 @Injectable()
 export class SendPendingMessagesWorker implements OnModuleInit, OnModuleDestroy {
@@ -8,11 +8,14 @@ export class SendPendingMessagesWorker implements OnModuleInit, OnModuleDestroy 
     private timer: NodeJS.Timeout | null = null;
     private isRunning = false;
 
-    constructor(private readonly queueService: QueueService) { }
+    constructor(
+        private readonly queueService: QueueService,
+        private readonly dispatchService: DispatchService,
+    ) { }
 
     onModuleInit() {
         this.timer = setInterval(() => this.tick(), 1000);
-        this.logger.log('Worker iniciado: processamento da send_queue (mock).');
+        this.logger.log('Worker iniciado: processamento da send_queue (Dispatch + Provider).');
     }
 
     onModuleDestroy() {
@@ -25,28 +28,29 @@ export class SendPendingMessagesWorker implements OnModuleInit, OnModuleDestroy 
         this.isRunning = true;
 
         try {
-            const due = await this.queueService.findDuePending(50);
-            if (due.length === 0) return;
+            // ✅ Claim atômico: pega e já marca como PROCESSING
+            const claimed = await this.queueService.claimDuePending(50);
+            if (claimed.length === 0) return;
 
-            const ids = due.map((i) => i.id);
-
-            // claim
-            const claim = await this.queueService.markProcessing(ids);
-            if (claim.count === 0) return;
-
-            for (const item of due) {
+            for (const item of claimed) {
                 try {
-                    const providerMsgId =
-                        item.provider === ProviderType.MOCK ? `mock_${Date.now()}_${item.id.slice(0, 8)}` : null;
+                    // ✅ Envia via Dispatch (que chama Provider e grava send_logs)
+                    const { providerMessageId } = await this.dispatchService.sendQueueItem(item as any);
 
-                    await this.queueService.markSent(item.id, providerMsgId ?? undefined);
+                    // ✅ Atualiza a fila como SENT (sem log aqui)
+                    await this.queueService.markSent(item.id, providerMessageId);
 
                     this.logger.log(
-                        `SENT (mock) queueId=${item.id} contact=${item.contact?.normalizedPhone ?? item.contactId}`,
+                        `SENT queueId=${item.id} contact=${item.contact?.normalizedPhone ?? item.contactId}`,
                     );
                 } catch (err) {
-                    await this.queueService.markFailed(item.id, err);
-                    this.logger.error(`FAILED queueId=${item.id}`, err instanceof Error ? err.stack : undefined);
+                    // ✅ Retry/backoff (sem log aqui; log já foi gravado no Dispatch)
+                    await this.queueService.markFailedWithRetry(item.id, err);
+
+                    this.logger.error(
+                        `FAILED queueId=${item.id}`,
+                        err instanceof Error ? err.stack : undefined,
+                    );
                 }
             }
         } finally {

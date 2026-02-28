@@ -1,9 +1,11 @@
 import { Module } from '@nestjs/common';
-import { QueueModule } from '../queue/queue.module';
 import { SendPendingMessagesWorker } from './send-pending-messages.worker';
 
+import { QueueModule } from '../queue/queue.module';
+import { DispatchModule } from '../dispatch/dispatch.module';
+
 @Module({
-    imports: [QueueModule],
+    imports: [QueueModule, DispatchModule],
     providers: [SendPendingMessagesWorker],
 })
 export class WorkersModule { }
