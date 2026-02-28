@@ -1,0 +1,86 @@
+### Health Check
+GET http://localhost:3000/api/health
+
+###
+
+### CONTACTS ENDPOINTS
+
+# List all contacts
+GET http://localhost:3000/api/contacts
+
+###
+
+# Create a single contact
+POST http://localhost:3000/api/contacts
+Content-Type: application/json
+
+{
+    "name": "Barbara Dorneles Martins",
+    "phone": "5561978670666",
+    "notes": "Desenvolvedora do projeto"
+}
+
+###
+
+# Get a single contact by ID
+# Substitute the ID below with one returned from the list or create command
+GET http://localhost:3000/api/contacts/4e56a925-32d3-4262-ab63-3fe52eefb72d
+
+###
+
+# Import contacts via CSV (Creates a new list or use existing listId/listName)
+# Use listName=Lista Importada or listId=UUID
+POST http://localhost:3000/api/contacts/import-csv?listName=Importacao via CSV
+Content-Type: multipart/form-data; boundary=----WebKitFormBoundary7MA4YWxkTrZu0gW
+
+------WebKitFormBoundary7MA4YWxkTrZu0gW
+Content-Disposition: form-data; name="file"; filename="contacts.csv"
+Content-Type: text/csv
+
+< ./contacts.csv
+------WebKitFormBoundary7MA4YWxkTrZu0gW--
+
+###
+
+### LISTS ENDPOINTS
+
+# List all contact lists
+GET http://localhost:3000/api/lists
+
+###
+
+# Create a new contact list
+POST http://localhost:3000/api/lists
+Content-Type: application/json
+
+{
+    "name": "Clientes VIP",
+    "description": "Lista de clientes recorrentes"
+}
+
+###
+
+# Get details of a single list by ID
+# Substitute the ID below with an existing list ID
+GET http://localhost:3000/api/lists/a8dae396-92a1-4b58-80c0-440acec685e6
+
+###
+
+# Add existing contacts to a list
+# Substitute the IDs with existing ones
+POST http://localhost:3000/api/lists/a8dae396-92a1-4b58-80c0-440acec685e6/contacts
+Content-Type: application/json
+
+{
+    "contactIds": ["4e56a925-32d3-4262-ab63-3fe52eefb72d"]
+}
+
+###
+
+# Get all contacts from a specific list
+GET http://localhost:3000/api/lists/a8dae396-92a1-4b58-80c0-440acec685e6/contacts
+
+###
+
+# Get filtered contacts from a list (Pass one or more IDs separated by comma)
+GET http://localhost:3000/api/lists/a8dae396-92a1-4b58-80c0-440acec685e6/contacts?contactIds=4e56a925-32d3-4262-ab63-3fe52eefb72d
