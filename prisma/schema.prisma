@@ -1,0 +1,354 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+//
+// ENUMS
+//
+
+enum CampaignStatus {
+  DRAFT
+  SCHEDULED
+  RUNNING
+  PAUSED
+  FINISHED
+  CANCELED
+}
+
+enum FlowStatus {
+  DRAFT
+  ACTIVE
+  PAUSED
+  ARCHIVED
+}
+
+enum FlowExecutionStatus {
+  ACTIVE
+  PAUSED
+  COMPLETED
+  FAILED
+  CANCELED
+}
+
+enum StepExecutionStatus {
+  PENDING
+  PROCESSING
+  SENT
+  FAILED
+  SKIPPED
+  CANCELED
+}
+
+enum QueueItemStatus {
+  PENDING
+  PROCESSING
+  SENT
+  FAILED
+  CANCELED
+}
+
+enum QueueItemType {
+  CAMPAIGN_MESSAGE
+  FLOW_STEP_MESSAGE
+}
+
+enum ProviderType {
+  MOCK
+  WPPCONNECT
+}
+
+enum SessionStatus {
+  DISCONNECTED
+  CONNECTING
+  CONNECTED
+  ERROR
+}
+
+//
+// MODELS
+//
+
+model Contact {
+  id              String  @id @default(uuid())
+  name            String  @db.VarChar(150)
+  phone           String  @db.VarChar(30)
+  normalizedPhone String  @db.VarChar(30)
+  notes           String? @db.Text
+  isActive        Boolean @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  listMemberships ListContact[]
+  flowExecutions  FlowExecution[]
+  queueItems      SendQueue[]
+  sendLogs        SendLog[]
+
+  @@unique([normalizedPhone], map: "uq_contacts_normalized_phone")
+  @@index([name], map: "idx_contacts_name")
+  @@index([isActive], map: "idx_contacts_is_active")
+  @@map("contacts")
+}
+
+model ContactList {
+  id          String  @id @default(uuid())
+  name        String  @db.VarChar(150)
+  description String? @db.Text
+  isActive    Boolean @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  contacts  ListContact[]
+  campaigns Campaign[]
+
+  @@index([name], map: "idx_contact_lists_name")
+  @@index([isActive], map: "idx_contact_lists_is_active")
+  @@map("contact_lists")
+}
+
+model ListContact {
+  id        String @id @default(uuid())
+  listId    String
+  contactId String
+
+  createdAt DateTime @default(now())
+
+  // Relations
+  list    ContactList @relation(fields: [listId], references: [id], onDelete: Cascade)
+  contact Contact     @relation(fields: [contactId], references: [id], onDelete: Cascade)
+
+  @@unique([listId, contactId], map: "uq_list_contacts_list_contact")
+  @@index([contactId], map: "idx_list_contacts_contact_id")
+  @@index([listId], map: "idx_list_contacts_list_id")
+  @@map("list_contacts")
+}
+
+model Campaign {
+  id              String         @id @default(uuid())
+  name            String         @db.VarChar(150)
+  description     String?        @db.Text
+  message         String         @db.Text
+  delayMinSeconds Int
+  delayMaxSeconds Int
+  status          CampaignStatus @default(DRAFT)
+
+  listId   String
+  provider ProviderType @default(MOCK)
+
+  startedAt  DateTime?
+  finishedAt DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  list       ContactList @relation(fields: [listId], references: [id], onDelete: Restrict)
+  queueItems SendQueue[]
+
+  @@index([status], map: "idx_campaigns_status")
+  @@index([listId], map: "idx_campaigns_list_id")
+  @@index([provider], map: "idx_campaigns_provider")
+  @@map("campaigns")
+}
+
+model Flow {
+  id          String     @id @default(uuid())
+  name        String     @db.VarChar(150)
+  description String?    @db.Text
+  status      FlowStatus @default(DRAFT)
+  isActive    Boolean    @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  steps      FlowStep[]
+  executions FlowExecution[]
+  queueItems SendQueue[]
+
+  @@index([status], map: "idx_flows_status")
+  @@index([isActive], map: "idx_flows_is_active")
+  @@map("flows")
+}
+
+model FlowStep {
+  id        String @id @default(uuid())
+  flowId    String
+  stepOrder Int
+  message   String @db.Text
+
+  /// Delay relativo à etapa anterior.
+  /// Para a primeira etapa, normalmente será 0.
+  delaySecondsFromPrevious Int @default(0)
+
+  isActive Boolean @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  flow           Flow                @relation(fields: [flowId], references: [id], onDelete: Cascade)
+  executionSteps FlowExecutionStep[]
+
+  @@unique([flowId, stepOrder], map: "uq_flow_steps_flow_order")
+  @@index([flowId], map: "idx_flow_steps_flow_id")
+  @@index([isActive], map: "idx_flow_steps_is_active")
+  @@map("flow_steps")
+}
+
+model FlowExecution {
+  id        String @id @default(uuid())
+  flowId    String
+  contactId String
+
+  status           FlowExecutionStatus @default(ACTIVE)
+  currentStepOrder Int?
+  nextExecutionAt  DateTime?
+  lastError        String?             @db.Text
+
+  startedAt  DateTime  @default(now())
+  finishedAt DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  flow       Flow                @relation(fields: [flowId], references: [id], onDelete: Restrict)
+  contact    Contact             @relation(fields: [contactId], references: [id], onDelete: Restrict)
+  steps      FlowExecutionStep[]
+  queueItems SendQueue[]
+
+  @@index([flowId], map: "idx_flow_executions_flow_id")
+  @@index([contactId], map: "idx_flow_executions_contact_id")
+  @@index([status], map: "idx_flow_executions_status")
+  @@index([nextExecutionAt], map: "idx_flow_executions_next_execution_at")
+  @@index([flowId, contactId], map: "idx_flow_executions_flow_contact")
+  @@map("flow_executions")
+}
+
+model FlowExecutionStep {
+  id              String @id @default(uuid())
+  flowExecutionId String
+  flowStepId      String
+
+  status      StepExecutionStatus @default(PENDING)
+  scheduledAt DateTime
+  sentAt      DateTime?
+  attempts    Int                 @default(0)
+  lastError   String?             @db.Text
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  flowExecution FlowExecution @relation(fields: [flowExecutionId], references: [id], onDelete: Cascade)
+  flowStep      FlowStep      @relation(fields: [flowStepId], references: [id], onDelete: Restrict)
+  queueItems    SendQueue[]
+
+  @@index([flowExecutionId], map: "idx_flow_execution_steps_execution_id")
+  @@index([flowStepId], map: "idx_flow_execution_steps_flow_step_id")
+  @@index([status], map: "idx_flow_execution_steps_status")
+  @@index([scheduledAt], map: "idx_flow_execution_steps_scheduled_at")
+  @@map("flow_execution_steps")
+}
+
+model SendQueue {
+  id     String          @id @default(uuid())
+  type   QueueItemType
+  status QueueItemStatus @default(PENDING)
+
+  contactId String
+
+  campaignId          String?
+  flowId              String?
+  flowExecutionId     String?
+  flowExecutionStepId String?
+
+  provider ProviderType @default(MOCK)
+
+  /// Mensagem final já renderizada no momento do agendamento.
+  /// Isso evita inconsistência futura se o template for alterado depois.
+  message String @db.Text
+
+  scheduledAt         DateTime
+  processingStartedAt DateTime?
+  processedAt         DateTime?
+
+  attempts    Int @default(0)
+  maxAttempts Int @default(3)
+
+  providerMessageId String? @db.VarChar(191)
+  lastError         String? @db.Text
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  contact           Contact            @relation(fields: [contactId], references: [id], onDelete: Restrict)
+  campaign          Campaign?          @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+  flow              Flow?              @relation(fields: [flowId], references: [id], onDelete: SetNull)
+  flowExecution     FlowExecution?     @relation(fields: [flowExecutionId], references: [id], onDelete: SetNull)
+  flowExecutionStep FlowExecutionStep? @relation(fields: [flowExecutionStepId], references: [id], onDelete: SetNull)
+  logs              SendLog[]
+
+  @@index([status, scheduledAt], map: "idx_send_queue_status_scheduled_at")
+  @@index([type], map: "idx_send_queue_type")
+  @@index([contactId], map: "idx_send_queue_contact_id")
+  @@index([campaignId], map: "idx_send_queue_campaign_id")
+  @@index([flowId], map: "idx_send_queue_flow_id")
+  @@index([flowExecutionId], map: "idx_send_queue_flow_execution_id")
+  @@index([flowExecutionStepId], map: "idx_send_queue_flow_execution_step_id")
+  @@index([provider], map: "idx_send_queue_provider")
+  @@map("send_queue")
+}
+
+model SendLog {
+  id          String          @id @default(uuid())
+  sendQueueId String
+  contactId   String
+  provider    ProviderType
+  status      QueueItemStatus
+
+  phone             String  @db.VarChar(30)
+  message           String  @db.Text
+  providerMessageId String? @db.VarChar(191)
+  error             String? @db.Text
+
+  createdAt DateTime @default(now())
+
+  // Relations
+  sendQueue SendQueue @relation(fields: [sendQueueId], references: [id], onDelete: Cascade)
+  contact   Contact   @relation(fields: [contactId], references: [id], onDelete: Restrict)
+
+  @@index([sendQueueId], map: "idx_send_logs_send_queue_id")
+  @@index([contactId], map: "idx_send_logs_contact_id")
+  @@index([status], map: "idx_send_logs_status")
+  @@index([provider], map: "idx_send_logs_provider")
+  @@map("send_logs")
+}
+
+model WhatsappSession {
+  id       String        @id @default(uuid())
+  name     String        @db.VarChar(100)
+  provider ProviderType  @default(WPPCONNECT)
+  status   SessionStatus @default(DISCONNECTED)
+
+  sessionKey String?   @db.VarChar(191)
+  qrCode     String?   @db.Text
+  lastError  String?   @db.Text
+  lastSeenAt DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([name], map: "uq_whatsapp_sessions_name")
+  @@index([status], map: "idx_whatsapp_sessions_status")
+  @@map("whatsapp_sessions")
+}
