@@ -9,6 +9,7 @@ import { ListsModule } from './modules/lists/lists.module';
 import { CampaignsModule } from './modules/campaigns/campaigns.module';
 import { QueueModule } from './modules/queue/queue.module';
 import { WorkersModule } from './modules/workers/workers.module';
+import { FlowsModule } from './modules/flows/flows.module';
 
 @Module({
   imports: [
@@ -21,6 +22,7 @@ import { WorkersModule } from './modules/workers/workers.module';
     CampaignsModule,
     QueueModule,
     WorkersModule,
+    FlowsModule,
   ],
 })
 export class AppModule { }

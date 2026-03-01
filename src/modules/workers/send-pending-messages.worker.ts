@@ -1,6 +1,8 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { QueueService } from '../queue/queue.service';
 import { DispatchService } from '../dispatch/dispatch.service';
+import { QueueItemType } from '@prisma/client';
+import { FlowRunnerService } from '../flows/flow-runner.service';
 
 @Injectable()
 export class SendPendingMessagesWorker implements OnModuleInit, OnModuleDestroy {
@@ -11,6 +13,7 @@ export class SendPendingMessagesWorker implements OnModuleInit, OnModuleDestroy 
     constructor(
         private readonly queueService: QueueService,
         private readonly dispatchService: DispatchService,
+        private readonly flowRunnerService: FlowRunnerService,
     ) { }
 
     onModuleInit() {
@@ -28,29 +31,25 @@ export class SendPendingMessagesWorker implements OnModuleInit, OnModuleDestroy 
         this.isRunning = true;
 
         try {
-            // ✅ Claim atômico: pega e já marca como PROCESSING
-            const claimed = await this.queueService.claimDuePending(50);
+            // ✅ Sprint 5: claim só do que é "runnable" (respeita pause/cancel)
+            const claimed = await this.queueService.claimDueRunnable(50);
             if (claimed.length === 0) return;
 
             for (const item of claimed) {
                 try {
-                    // ✅ Envia via Dispatch (que chama Provider e grava send_logs)
                     const { providerMessageId } = await this.dispatchService.sendQueueItem(item as any);
 
-                    // ✅ Atualiza a fila como SENT (sem log aqui)
                     await this.queueService.markSent(item.id, providerMessageId);
 
-                    this.logger.log(
-                        `SENT queueId=${item.id} contact=${item.contact?.normalizedPhone ?? item.contactId}`,
-                    );
+                    if (item.type === QueueItemType.FLOW_STEP_MESSAGE) {
+                        await this.flowRunnerService.onQueueItemSent(item.id);
+                    }
+
+                    this.logger.log(`SENT queueId=${item.id} contact=${item.contact?.normalizedPhone ?? item.contactId}`);
                 } catch (err) {
-                    // ✅ Retry/backoff (sem log aqui; log já foi gravado no Dispatch)
                     await this.queueService.markFailedWithRetry(item.id, err);
 
-                    this.logger.error(
-                        `FAILED queueId=${item.id}`,
-                        err instanceof Error ? err.stack : undefined,
-                    );
+                    this.logger.error(`FAILED queueId=${item.id}`, err instanceof Error ? err.stack : undefined);
                 }
             }
         } finally {
