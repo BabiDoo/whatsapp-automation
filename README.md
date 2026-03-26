@@ -1,74 +1,77 @@
 # WhatsApp Automation Engine 🚀
 
-Sistema robusto de automação de mensagens para WhatsApp, focado em alta performance, resiliência e controle operacional. Desenvolvido com **NestJS**, **Prisma** e **PostgreSQL**.
+A robust WhatsApp messaging automation system focused on high performance, resilience, and operational control. Built with **NestJS**, **Prisma**, and **PostgreSQL**.
 
-## 🌟 Principais Funcionalidades
+## 🌟 Key Features
 
-- **Gestão de Audiência**: CRUD de contatos e listas, com suporte a importação via CSV.
-- **Campanhas de Disparo**: Criação de campanhas em massa com agendamento progressivo e humanizado (delays configuráveis).
-- **Engine de Automação (Flows)**: Criação de fluxos de mensagens sequenciais com delays inteligentes entre passos.
-- **Motor de Disparo Resiliente**:
-  - Background Workers para processamento assíncrono.
-  - Abstração de Provedores (Mock e suporte pronto para WPPConnect/Evolution API).
-  - Sistema de Retry com Exponential Backoff (1min -> 5min -> 15min).
-- **Controle Operacional Total**:
-  - **Pausa e Cancelamento**: Interrupção imediata de disparos em nível de banco de dados.
-  - **Observabilidade**: Endpoints administrativos para monitorar fila pendente, processada e falhas.
-  - **Auditoria**: Logs detalhados de cada tentativa de envio (`SendLog`).
+* **Audience Management**: Full CRUD for contacts and lists, with CSV import support.
+* **Broadcast Campaigns**: Create bulk messaging campaigns with progressive, human-like scheduling using configurable delays.
+* **Automation Engine (Flows)**: Build sequential message flows with smart delays between steps.
+* **Resilient Dispatch Engine**:
 
-## 🛠️ Tecnologias
+  * Background workers for asynchronous processing.
+  * Provider abstraction layer (Mock provider and ready support for WPPConnect / Evolution API).
+  * Retry system with exponential backoff (1 min → 5 min → 15 min).
+* **Full Operational Control**:
 
-- **Backend**: NestJS
-- **Banco de Dados**: PostgreSQL + Prisma ORM
-- **Validação**: Class-validator + ValidationPipe
-- **Logs**: Winston / Nest Logger
-- **Scripts**: SQL para auditoria e sementes de teste.
+  * **Pause and Cancel**: Immediate interruption of dispatches at the database level.
+  * **Observability**: Administrative endpoints to monitor pending, processed, and failed queue items.
+  * **Audit Trail**: Detailed logs for every send attempt (`SendLog`).
 
-## 🚀 Como Executar
+## 🛠️ Tech Stack
 
-### Pré-requisitos
-- Node.js (v18+)
-- Docker (para o banco de dados) ou PostgreSQL local.
+* **Backend**: NestJS
+* **Database**: PostgreSQL + Prisma ORM
+* **Validation**: class-validator + ValidationPipe
+* **Logging**: Winston / Nest Logger
+* **Scripts**: SQL scripts for auditing and test seed data
 
-### Instalação
+## 🚀 Getting Started
+
+### Prerequisites
+
+* Node.js (v18+)
+* Docker (for the database) or a local PostgreSQL instance
+
+### Installation
 
 ```bash
-# 1. Instale as dependências
+# 1. Install dependencies
 npm install
 
-# 2. Configure o ambiente
-cp .env.example .env # Ajuste as variáveis de conexão
+# 2. Set up the environment
+cp .env.example .env # Adjust the connection variables
 
-# 3. Suba o banco de dados (se usar docker)
+# 3. Start the database (if using Docker)
 docker-compose up -d
 
-# 4. Rode as migrations
+# 4. Run migrations
 npx prisma migrate dev
 ```
 
-### Execução
+### Run the Project
 
 ```bash
-# Modo desenvolvimento
+# Development mode
 npm run start:dev
 
-# Modo produção
+# Production mode
 npm run start:prod
 ```
 
-## 📖 Documentação das Sprints
+## 📖 Sprint Documentation
 
-O desenvolvimento foi dividido em fases incrementais, documentadas nos links abaixo:
+Development was divided into incremental phases, documented in the links below:
 
-- [Sprint 1: Base de Contatos e Importação](SPRINT1.md)
-- [Sprint 2: Motor de Campanhas e Fila](SPRINT2.md)
-- [Sprint 3: Workers e Resiliência](SPRINT3.md)
-- [Sprint 5: Controle e Observabilidade](SPRINT5.md)
+* [Sprint 1: Contact Base and Import](SPRINT1.md)
+* [Sprint 2: Campaign Engine and Queue](SPRINT2.md)
+* [Sprint 3: Workers and Resilience](SPRINT3.md)
+* [Sprint 5: Control and Observability](SPRINT5.md)
 
-## 🧪 Testes
+## 🧪 Testing
 
-O projeto conta com um arquivo `requests.http` pronto para ser usado com a extensão **REST Client** do VSCode, contendo todos os exemplos de chamadas à API.
+The project includes a ready-to-use `requests.http` file for the **REST Client** VSCode extension, with example API calls.
 
-## 🛡️ Licença
+## 🛡️ License
 
-Este projeto é de uso privado e focado em fins educacionais/desenvolvimento.
+This project is private and intended for educational and development purposes.
